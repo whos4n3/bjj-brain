@@ -1,0 +1,26 @@
+# The root .dockerignore does not apply here: the build context is ./frontend.
+# Without this file the whole node_modules tree and any local build output are
+# shipped to the daemon on every build (~328MB).
+
+node_modules
+npm-debug.log*
+
+# Build output is produced inside the image
+.next
+out
+build
+dist
+
+.npm
+.eslintcache
+
+# Never bake secrets into an image layer
+.env
+.env.*
+!.env.example
+
+.git
+.gitignore
+.DS_Store
+coverage
+*.log

@@ -1,0 +1,462 @@
+[
+  {
+    "name": "Hip Escape (Shrimp)",
+    "position": "ESCAPE",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Technical Stand Up",
+    "position": "STANDING",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Sprawl Defense",
+    "position": "STANDING",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Closed Guard Armbar",
+    "position": "CLOSED_GUARD",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Triangle Choke from Guard",
+    "position": "CLOSED_GUARD",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Armbar from Mount",
+    "position": "MOUNT",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Cross Collar Choke from Mount",
+    "position": "MOUNT",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Americana from Side Control",
+    "position": "SIDE_CONTROL",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Kimura from Side Control",
+    "position": "SIDE_CONTROL",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Rear Naked Choke",
+    "position": "BACK_CONTROL",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Bow and Arrow Choke",
+    "position": "BACK_CONTROL",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Double Under Pass",
+    "position": "GUARD_PASS",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Toreando Pass",
+    "position": "GUARD_PASS",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Scissor Sweep",
+    "position": "SWEEP",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Hip Bump Sweep",
+    "position": "SWEEP",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Hip Toss",
+    "position": "TAKEDOWN",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Single Leg Takedown",
+    "position": "TAKEDOWN",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Bridge and Roll Escape from Mount",
+    "position": "ESCAPE",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Elbow Escape from Side Control",
+    "position": "ESCAPE",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Spider Guard Setup",
+    "position": "SPIDER_GUARD",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "De La Riva Guard Setup",
+    "position": "DE_LA_RIVA",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Butterfly Guard Sweep",
+    "position": "BUTTERFLY_GUARD",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Half Guard Knee Shield",
+    "position": "HALF_GUARD",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Half Guard Underhook Sweep",
+    "position": "HALF_GUARD",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Knee on Belly Control",
+    "position": "KNEE_ON_BELLY",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Double Leg Takedown",
+    "position": "TAKEDOWN",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Arm Drag to Back Take",
+    "position": "TAKEDOWN",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Ezekiel Choke from Mount",
+    "position": "MOUNT",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Guillotine Choke Standing",
+    "position": "STANDING",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Omoplata from Guard",
+    "position": "CLOSED_GUARD",
+    "difficulty": "ADVANCED"
+  },
+  {
+    "name": "Rubber Guard Setup",
+    "position": "RUBBER_GUARD",
+    "difficulty": "ADVANCED"
+  },
+  {
+    "name": "North-South Choke",
+    "position": "NORTH_SOUTH",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Turtle Back Take",
+    "position": "TURTLE",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Armbar Counter to Hitchhiker Escape",
+    "position": "COUNTER",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "50/50 Guard Position",
+    "position": "GUARD_PASS",
+    "difficulty": "ADVANCED"
+  },
+  {
+    "name": "Scramble to Single Leg",
+    "position": "SCRAMBLE",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Hip Escape (Shrimp)",
+    "position": "ESCAPE",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Technical Stand Up",
+    "position": "STANDING",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Sprawl Defense",
+    "position": "STANDING",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Closed Guard Armbar",
+    "position": "CLOSED_GUARD",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Triangle Choke from Guard",
+    "position": "CLOSED_GUARD",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Armbar from Mount",
+    "position": "MOUNT",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Cross Collar Choke from Mount",
+    "position": "MOUNT",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Americana from Side Control",
+    "position": "SIDE_CONTROL",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Kimura from Side Control",
+    "position": "SIDE_CONTROL",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Rear Naked Choke",
+    "position": "BACK_CONTROL",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Bow and Arrow Choke",
+    "position": "BACK_CONTROL",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Double Under Pass",
+    "position": "GUARD_PASS",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Toreando Pass",
+    "position": "GUARD_PASS",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Scissor Sweep",
+    "position": "SWEEP",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Hip Bump Sweep",
+    "position": "SWEEP",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Hip Toss",
+    "position": "TAKEDOWN",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Single Leg Takedown",
+    "position": "TAKEDOWN",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Bridge and Roll Escape from Mount",
+    "position": "ESCAPE",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Elbow Escape from Side Control",
+    "position": "ESCAPE",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Spider Guard Setup",
+    "position": "SPIDER_GUARD",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "De La Riva Guard Setup",
+    "position": "DE_LA_RIVA",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Butterfly Guard Sweep",
+    "position": "BUTTERFLY_GUARD",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Half Guard Knee Shield",
+    "position": "HALF_GUARD",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Half Guard Underhook Sweep",
+    "position": "HALF_GUARD",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Knee on Belly Control",
+    "position": "KNEE_ON_BELLY",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Double Leg Takedown",
+    "position": "TAKEDOWN",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Arm Drag to Back Take",
+    "position": "TAKEDOWN",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Ezekiel Choke from Mount",
+    "position": "MOUNT",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Guillotine Choke Standing",
+    "position": "STANDING",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Omoplata from Guard",
+    "position": "CLOSED_GUARD",
+    "difficulty": "ADVANCED"
+  },
+  {
+    "name": "Rubber Guard Setup",
+    "position": "RUBBER_GUARD",
+    "difficulty": "ADVANCED"
+  },
+  {
+    "name": "North-South Choke",
+    "position": "NORTH_SOUTH",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Turtle Back Take",
+    "position": "TURTLE",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Armbar Counter to Hitchhiker Escape",
+    "position": "COUNTER",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "50/50 Guard Position",
+    "position": "GUARD_PASS",
+    "difficulty": "ADVANCED"
+  },
+  {
+    "name": "Scramble to Single Leg",
+    "position": "SCRAMBLE",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Osoto Gari (Major Outer Reaping)",
+    "position": "TAKEDOWN",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Seoi Nage (Shoulder Throw)",
+    "position": "TAKEDOWN",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "D'Arce Choke",
+    "position": "SUBMISSION",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Anaconda Choke",
+    "position": "SUBMISSION",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "X-Guard Sweep",
+    "position": "SWEEP",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Deep Half Guard Sweep",
+    "position": "SWEEP",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Straight Ankle Lock",
+    "position": "SUBMISSION",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Underhooks Control",
+    "position": "CLINCH",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Collar Tie Control",
+    "position": "CLINCH",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Loop Choke from Guard",
+    "position": "CLOSED_GUARD",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Upa Escape from Mount",
+    "position": "ESCAPE",
+    "difficulty": "FUNDAMENTAL"
+  },
+  {
+    "name": "Ghost Escape from Side Control",
+    "position": "ESCAPE",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Cross Collar Choke from Guard",
+    "position": "CLOSED_GUARD",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Clock Choke from Back Control",
+    "position": "BACK_CONTROL",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Knee Shield Guard",
+    "position": "HALF_GUARD",
+    "difficulty": "BEGINNER"
+  },
+  {
+    "name": "Whizzer Defense",
+    "position": "STANDING",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Lasso Guard Sweep",
+    "position": "OPEN_GUARD",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Crucifix from Turtle",
+    "position": "TURTLE",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Foot Sweep (Deashi Barai)",
+    "position": "TAKEDOWN",
+    "difficulty": "INTERMEDIATE"
+  },
+  {
+    "name": "Stack Defense vs Triangle",
+    "position": "COUNTER",
+    "difficulty": "INTERMEDIATE"
+  }
+]

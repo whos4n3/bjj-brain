@@ -1,0 +1,25 @@
+# The root .dockerignore does not apply here: the build context is ./backend.
+# Without this file the whole node_modules tree and the SQL dump are shipped
+# to the daemon on every build (~188MB).
+
+node_modules
+npm-debug.log*
+
+# Dependencies are installed inside the image by npm ci
+.npm
+.eslintcache
+
+# Never bake secrets into an image layer
+.env
+.env.*
+!.env.example
+
+# Database dumps contain real emails and password hashes
+*.sql
+
+.git
+.gitignore
+.DS_Store
+coverage
+*.log
+tmp
