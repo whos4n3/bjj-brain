@@ -26,7 +26,8 @@ print_help() {
     echo "  scale [service] [n] Scale a service to n replicas"
     echo "  health              Check health of all services"
     echo "  build               Build all images"
-    echo "  migrate             Run database migrations"
+    echo "  migrate             Run data migration from SQL to MongoDB"
+    echo "  seed                Seed database with sample data"
     echo ""
 }
 
@@ -37,7 +38,7 @@ start_dev() {
     echo -e "${GREEN}Development environment started!${NC}"
     echo -e "${BLUE}Frontend:${NC} http://localhost:3000"
     echo -e "${BLUE}Backend API:${NC} http://localhost:8080"
-    echo -e "${BLUE}Database:${NC} localhost:5432"
+    echo -e "${BLUE}Database:${NC} localhost:27017"
 }
 
 # Production environment
@@ -95,7 +96,7 @@ check_health() {
     echo -e "${YELLOW}Detailed health status:${NC}"
     docker-compose exec -T backend wget --spider -q http://localhost:8080/api/health && echo -e "${GREEN}✓ Backend API healthy${NC}" || echo -e "${RED}✗ Backend API unhealthy${NC}"
     docker-compose exec -T frontend wget --spider -q http://localhost:3000/ && echo -e "${GREEN}✓ Frontend healthy${NC}" || echo -e "${RED}✗ Frontend unhealthy${NC}"
-    docker-compose exec -T postgres pg_isready -U bjj_user && echo -e "${GREEN}✓ Database healthy${NC}" || echo -e "${RED}✗ Database unhealthy${NC}"
+    docker-compose exec -T mongodb mongosh --eval "db.adminCommand('ping')" --quiet && echo -e "${GREEN}✓ Database healthy${NC}" || echo -e "${RED}✗ Database unhealthy${NC}"
 }
 
 # Build images
@@ -107,9 +108,16 @@ build_images() {
 
 # Run migrations
 run_migrations() {
-    echo -e "${YELLOW}Running database migrations...${NC}"
-    docker-compose exec backend npm run db:migrate
-    echo -e "${GREEN}Migrations completed!${NC}"
+    echo -e "${YELLOW}Running data migration from SQL to MongoDB...${NC}"
+    docker-compose exec backend node database/migrate.js
+    echo -e "${GREEN}Migration completed!${NC}"
+}
+
+# Seed database
+seed_database() {
+    echo -e "${YELLOW}Seeding database with sample data...${NC}"
+    docker-compose exec backend npm run db:seed
+    echo -e "${GREEN}Database seeded!${NC}"
 }
 
 # Main script logic
@@ -143,6 +151,9 @@ case "$1" in
         ;;
     "migrate")
         run_migrations
+        ;;
+    "seed")
+        seed_database
         ;;
     "help"|"--help"|"-h")
         print_help

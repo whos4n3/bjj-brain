@@ -28,8 +28,7 @@ COPY --from=dependencies --chown=nodejs:nodejs /app/node_modules ./node_modules
 # Copy application code
 COPY --chown=nodejs:nodejs . .
 
-# Generate Prisma client
-RUN npx prisma generate
+# No build step needed for MongoDB with Mongoose
 
 # Set user to nodejs
 USER nodejs

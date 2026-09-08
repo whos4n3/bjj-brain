@@ -1,10 +1,9 @@
 # Development overrides
-version: '3.8'
 
 services:
-  postgres:
+  mongodb:
     ports:
-      - "5432:5432" # Expose for direct access in development
+      - "27017:27017" # Expose for direct access in development
 
   redis:
     ports:

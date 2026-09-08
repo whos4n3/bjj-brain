@@ -1,7 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { PrismaClient } = require('@prisma/client');
-
-const prisma = new PrismaClient();
+const { User } = require('../../models');
 
 const auth = async (req, res, next) => {
   try {
@@ -13,19 +11,9 @@ const auth = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      select: {
-        id: true,
-        email: true,
-        username: true,
-        role: true,
-        skillLevel: true,
-        bodyType: true,
-        trainingFocus: true,
-        isVerified: true
-      }
-    });
+    const user = await User.findById(decoded.userId).select(
+      'email username role skillLevel bodyType trainingFocus isVerified'
+    );
 
     if (!user) {
       return res.status(401).json({ error: 'User not found' });
@@ -59,18 +47,9 @@ const optionalAuth = async (req, res, next) => {
     
     if (token) {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const user = await prisma.user.findUnique({
-        where: { id: decoded.userId },
-        select: {
-          id: true,
-          email: true,
-          username: true,
-          role: true,
-          skillLevel: true,
-          bodyType: true,
-          trainingFocus: true
-        }
-      });
+      const user = await User.findById(decoded.userId).select(
+        'email username role skillLevel bodyType trainingFocus'
+      );
       
       if (user) {
         req.user = user;

@@ -176,6 +176,84 @@ export default function Home() {
     }
   };
 
+  // Video URL helpers
+  const getVideoEmbedUrl = (url) => {
+    if (!url) return null;
+    
+    // YouTube URL patterns
+    const youtubeRegex = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/;
+    const youtubeMatch = url.match(youtubeRegex);
+    if (youtubeMatch) {
+      return `https://www.youtube.com/embed/${youtubeMatch[1]}`;
+    }
+    
+    // Vimeo URL patterns
+    const vimeoRegex = /(?:vimeo\.com\/)(\d+)/;
+    const vimeoMatch = url.match(vimeoRegex);
+    if (vimeoMatch) {
+      return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+    }
+    
+    // If already an embed URL, return as is
+    if (url.includes('embed') || url.includes('player')) {
+      return url;
+    }
+    
+    // Return original URL if no pattern matches
+    return url;
+  };
+
+  const getVideoThumbnail = (url) => {
+    if (!url) return null;
+    
+    // YouTube thumbnail
+    const youtubeRegex = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/;
+    const youtubeMatch = url.match(youtubeRegex);
+    if (youtubeMatch) {
+      return `https://img.youtube.com/vi/${youtubeMatch[1]}/maxresdefault.jpg`;
+    }
+    
+    // Vimeo thumbnail (would need API call, return placeholder for now)
+    const vimeoRegex = /(?:vimeo\.com\/)(\d+)/;
+    if (url.match(vimeoRegex)) {
+      return '/images/vimeo-placeholder.jpg'; // Placeholder
+    }
+    
+    return null;
+  };
+
+  const isValidVideoUrl = (url) => {
+    if (!url) return true; // Empty URL is valid (optional field)
+    
+    const videoPatterns = [
+      /^https?:\/\/(www\.)?youtube\.com\/watch\?v=[^&\n?#]+/,
+      /^https?:\/\/(www\.)?youtu\.be\/[^&\n?#]+/,
+      /^https?:\/\/(www\.)?vimeo\.com\/\d+/,
+      /^https?:\/\/player\.vimeo\.com\/video\/\d+/,
+      /^https?:\/\/(www\.)?youtube\.com\/embed\/[^&\n?#]+/
+    ];
+    
+    return videoPatterns.some(pattern => pattern.test(url));
+  };
+
+  const getTechniqueThumbnail = (technique) => {
+    // Use provided thumbnail URL if available
+    if (technique.thumbnailUrl) {
+      return technique.thumbnailUrl;
+    }
+    
+    // Auto-generate from video URL if available
+    if (technique.videoUrl) {
+      const autoThumbnail = getVideoThumbnail(technique.videoUrl);
+      if (autoThumbnail) {
+        return autoThumbnail;
+      }
+    }
+    
+    // Default thumbnail - using a data URL since static files aren't served properly in Docker
+    return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIwIiBoZWlnaHQ9IjE4MCIgdmlld0JveD0iMCAwIDMyMCAxODAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiampHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzFlNDBhZjtzdG9wLW9wYWNpdHk6MSIgLz48c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMzNzMwYTM7c3RvcC1vcGFjaXR5OjEiIC8+PC9saW5lYXJHcmFkaWVudD48cGF0dGVybiBpZD0idGF0YW1pIiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIiB3aWR0aD0iMjAiIGhlaWdodD0iMjAiPjxyZWN0IHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgZmlsbD0iI2YzZjRmNiIvPjxyZWN0IHdpZHRoPSIxOSIgaGVpZ2h0PSIxOSIgZmlsbD0iI2U1ZTdlYiIgeD0iMC41IiB5PSIwLjUiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMTgwIiBmaWxsPSJ1cmwoI3RhdGFtaSkiLz48cmVjdCB3aWR0aD0iMzIwIiBoZWlnaHQ9IjE4MCIgZmlsbD0idXJsKCNiampHcmFkaWVudCkiIG9wYWNpdHk9IjAuOSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE2MCwgOTApIj48cmVjdCB4PSItMzAiIHk9Ii00MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjgwIiByeD0iOCIgZmlsbD0id2hpdGUiIG9wYWNpdHk9IjAuOSIvPjxyZWN0IHg9Ii0zNSIgeT0iMTAiIHdpZHRoPSI3MCIgaGVpZ2h0PSI4IiByeD0iNCIgZmlsbD0iI2ZiYmYyNCIvPjxyZWN0IHg9Ii0zNSIgeT0iMTgiIHdpZHRoPSI3MCIgaGVpZ2h0PSI0IiByeD0iMiIgZmlsbD0iI2Y1OWUwYiIvPjxwYXRoIGQ9Ik0tMjAsLTQwIEwtMTUsLTQ1IEwxNSwtNDUgTDIwLC00MCBMMTUsLTM1IEwtMTUsLTM1IFoiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjgiLz48L2c+PHRleHQgeD0iMTYwIiB5PSIxNTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTYiIGZvbnQtd2VpZ2h0PSJib2xkIiBvcGFjaXR5PSIwLjkiPkJKSiBURUNITklRVUU8L3RleHQ+PGNpcmNsZSBjeD0iMjgwIiBjeT0iNDAiIHI9IjMwIiBmaWxsPSJ3aGl0ZSIgb3BhY2l0eT0iMC4xIi8+PGNpcmNsZSBjeD0iNDAiIGN5PSIxNDAiIHI9IjI1IiBmaWxsPSJ3aGl0ZSIgb3BhY2l0eT0iMC4xIi8+PC9zdmc+';
+  };
+
   const isJudoTechnique = (technique) => {
     const judoIndicators = ['judo', 'throw', 'osoto', 'uchi', 'seoi', 'harai', 'kouchi', 'ouchi'];
     return judoIndicators.some(indicator => 
@@ -198,13 +276,70 @@ export default function Home() {
     );
   };
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const handleAddTechnique = async (e) => {
     e.preventDefault();
+    
+    // Check if user is logged in
+    if (!user) {
+      setMessage('Please log in to add techniques');
+      return;
+    }
+    
+    // Validate required fields
+    if (!newTechnique.name.trim()) {
+      setMessage('Please enter a technique name');
+      return;
+    }
+    
+    if (!newTechnique.description.trim()) {
+      setMessage('Please enter a technique description');
+      return;
+    }
+    
+    if (newTechnique.steps.some(step => !step.description.trim())) {
+      setMessage('Please fill in all step descriptions');
+      return;
+    }
+    
+    // Validate video URL if provided
+    if (newTechnique.videoUrl && !isValidVideoUrl(newTechnique.videoUrl)) {
+      setMessage('Please provide a valid YouTube or Vimeo URL');
+      return;
+    }
+    
+    setIsSubmitting(true);
+    
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.post('http://localhost:8080/api/techniques', newTechnique, {
-        headers: { Authorization: `Bearer ${token}` }
+      
+      if (!token) {
+        setMessage('Authentication required. Please log in again.');
+        setIsSubmitting(false);
+        return;
+      }
+      
+      // Auto-generate thumbnail if video URL is provided but thumbnail URL is not
+      const techniqueData = { ...newTechnique };
+      if (techniqueData.videoUrl && !techniqueData.thumbnailUrl) {
+        const autoThumbnail = getVideoThumbnail(techniqueData.videoUrl);
+        if (autoThumbnail) {
+          techniqueData.thumbnailUrl = autoThumbnail;
+        }
+      }
+      
+      console.log('Submitting technique data:', techniqueData);
+      
+      const response = await axios.post('http://localhost:8080/api/techniques', techniqueData, {
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
       });
+      
+      console.log('Technique created successfully:', response.data);
+      
       setMessage('Technique added successfully!');
       setShowAddTechniqueForm(false);
       setNewTechnique({
@@ -219,9 +354,30 @@ export default function Home() {
         videoUrl: '',
         thumbnailUrl: ''
       });
-      fetchTechniques(); // Refresh the techniques list
+      
+      // Refresh the techniques list
+      fetchTechniques();
+      
+      // Clear message after 3 seconds
+      setTimeout(() => setMessage(''), 3000);
+      
     } catch (error) {
-      setMessage(error.response?.data?.error || 'Failed to add technique');
+      console.error('Error adding technique:', error);
+      
+      if (error.response?.status === 401) {
+        setMessage('Authentication expired. Please log in again.');
+        setUser(null);
+        localStorage.removeItem('token');
+      } else if (error.response?.data?.details) {
+        // Handle validation errors
+        const details = error.response.data.details;
+        const firstError = details[0];
+        setMessage(`Validation error: ${firstError.msg} for field '${firstError.path}'`);
+      } else {
+        setMessage(error.response?.data?.error || 'Failed to add technique. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -449,43 +605,62 @@ export default function Home() {
             {filteredTechniques.map((technique) => (
               <div 
                 key={technique.id} 
-                className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 cursor-pointer"
+                className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 cursor-pointer overflow-hidden"
                 onClick={() => openTechniqueModal(technique)}
               >
-                <div className="p-6">
-                  <div className="flex justify-between items-start mb-3">
-                    <h3 className="text-lg font-semibold text-gray-900 flex-1">{technique.name}</h3>
-                    <div className="flex items-center space-x-1">
-                      {technique.videoUrl && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            window.open(technique.videoUrl, '_blank');
-                          }}
-                          className="p-1 rounded-full text-blue-500 hover:text-blue-600 hover:bg-blue-50 transition-colors duration-200"
-                          title="Watch video"
-                        >
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                          </svg>
-                        </button>
-                      )}
+                {/* Thumbnail */}
+                <div className="relative h-48 bg-gray-200">
+                  <img 
+                    src={getTechniqueThumbnail(technique)}
+                    alt={technique.name}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIwIiBoZWlnaHQ9IjE4MCIgdmlld0JveD0iMCAwIDMyMCAxODAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiampHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzFlNDBhZjtzdG9wLW9wYWNpdHk6MSIgLz48c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMzNzMwYTM7c3RvcC1vcGFjaXR5OjEiIC8+PC9saW5lYXJHcmFkaWVudD48cGF0dGVybiBpZD0idGF0YW1pIiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIiB3aWR0aD0iMjAiIGhlaWdodD0iMjAiPjxyZWN0IHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgZmlsbD0iI2YzZjRmNiIvPjxyZWN0IHdpZHRoPSIxOSIgaGVpZ2h0PSIxOSIgZmlsbD0iI2U1ZTdlYiIgeD0iMC41IiB5PSIwLjUiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMTgwIiBmaWxsPSJ1cmwoI3RhdGFtaSkiLz48cmVjdCB3aWR0aD0iMzIwIiBoZWlnaHQ9IjE4MCIgZmlsbD0idXJsKCNiampHcmFkaWVudCkiIG9wYWNpdHk9IjAuOSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE2MCwgOTApIj48cmVjdCB4PSItMzAiIHk9Ii00MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjgwIiByeD0iOCIgZmlsbD0id2hpdGUiIG9wYWNpdHk9IjAuOSIvPjxyZWN0IHg9Ii0zNSIgeT0iMTAiIHdpZHRoPSI3MCIgaGVpZ2h0PSI4IiByeD0iNCIgZmlsbD0iI2ZiYmYyNCIvPjxyZWN0IHg9Ii0zNSIgeT0iMTgiIHdpZHRoPSI3MCIgaGVpZ2h0PSI0IiByeD0iMiIgZmlsbD0iI2Y1OWUwYiIvPjxwYXRoIGQ9Ik0tMjAsLTQwIEwtMTUsLTQ1IEwxNSwtNDUgTDIwLC00MCBMMTUsLTM1IEwtMTUsLTM1IFoiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjgiLz48L2c+PHRleHQgeD0iMTYwIiB5PSIxNTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTYiIGZvbnQtd2VpZ2h0PSJib2xkIiBvcGFjaXR5PSIwLjkiPkJKSiBURUNITklRVUU8L3RleHQ+PGNpcmNsZSBjeD0iMjgwIiBjeT0iNDAiIHI9IjMwIiBmaWxsPSJ3aGl0ZSIgb3BhY2l0eT0iMC4xIi8+PGNpcmNsZSBjeD0iNDAiIGN5PSIxNDAiIHI9IjI1IiBmaWxsPSJ3aGl0ZSIgb3BhY2l0eT0iMC4xIi8+PC9zdmc+';
+                    }}
+                  />
+                  {technique.videoUrl && (
+                    <div className="absolute top-2 left-2 bg-black bg-opacity-70 text-white px-2 py-1 rounded text-xs flex items-center">
+                      <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z"/>
+                      </svg>
+                      Video
+                    </div>
+                  )}
+                  <div className="absolute top-2 right-2 flex space-x-1">
+                    {technique.videoUrl && (
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          toggleFavorite(technique.id);
+                          window.open(technique.videoUrl, '_blank');
                         }}
-                        className={`p-1 rounded-full transition-colors duration-200 ${
-                          favorites.includes(technique.id)
-                            ? 'text-red-500 hover:text-red-600'
-                            : 'text-gray-300 hover:text-red-500'
-                        }`}
+                        className="p-1 bg-white bg-opacity-90 rounded-full text-blue-500 hover:text-blue-600 hover:bg-white transition-colors duration-200"
+                        title="Watch video"
                       >
-                        <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                         </svg>
                       </button>
-                    </div>
+                    )}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleFavorite(technique.id);
+                      }}
+                      className={`p-1 bg-white bg-opacity-90 rounded-full transition-colors duration-200 ${
+                        favorites.includes(technique.id)
+                          ? 'text-red-500 hover:text-red-600'
+                          : 'text-gray-300 hover:text-red-500'
+                      }`}
+                    >
+                      <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div className="p-6">
+                  <div className="flex justify-between items-start mb-3">
+                    <h3 className="text-lg font-semibold text-gray-900 flex-1">{technique.name}</h3>
                   </div>
                   
                   {technique.description && (
@@ -574,167 +749,6 @@ export default function Home() {
           </div>
         )}
 
-        {/* Technique Detail Modal */}
-        {showTechniqueModal && selectedTechnique && (
-          <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-            <div className="relative top-10 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-2/3 xl:w-1/2 shadow-lg rounded-md bg-white max-h-screen overflow-y-auto">
-              <div className="flex justify-between items-start mb-4">
-                <div className="flex-1">
-                  <h2 className="text-2xl font-semibold text-gray-900 mb-2">{selectedTechnique.name}</h2>
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                      selectedTechnique.difficulty === 'FUNDAMENTAL' ? 'bg-gray-100 text-gray-700' :
-                      selectedTechnique.difficulty === 'BEGINNER' ? 'bg-green-100 text-green-700' :
-                      selectedTechnique.difficulty === 'INTERMEDIATE' ? 'bg-yellow-100 text-yellow-700' :
-                      selectedTechnique.difficulty === 'ADVANCED' ? 'bg-orange-100 text-orange-700' :
-                      'bg-red-100 text-red-700'
-                    }`}>
-                      {selectedTechnique.difficulty}
-                    </span>
-                    <span className="px-3 py-1 bg-blue-100 text-blue-700 text-sm rounded-full">
-                      {selectedTechnique.position?.replace('_', ' ')}
-                    </span>
-                    <span className={`px-3 py-1 text-sm rounded-full ${getTrainingTypeColor(selectedTechnique.trainingType)}`}>
-                      {getTrainingTypeLabel(selectedTechnique.trainingType)}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <button
-                    onClick={() => toggleFavorite(selectedTechnique.id)}
-                    className={`p-2 rounded-full transition-colors duration-200 ${
-                      favorites.includes(selectedTechnique.id)
-                        ? 'text-red-500 hover:text-red-600 bg-red-50'
-                        : 'text-gray-300 hover:text-red-500 hover:bg-red-50'
-                    }`}
-                  >
-                    <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24">
-                      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                    </svg>
-                  </button>
-                  <button 
-                    onClick={() => setShowTechniqueModal(false)}
-                    className="text-gray-400 hover:text-gray-600 p-2"
-                  >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              
-              {/* Description */}
-              {selectedTechnique.description && (
-                <div className="mb-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Description</h3>
-                  <p className="text-gray-700 leading-relaxed">{selectedTechnique.description}</p>
-                </div>
-              )}
-
-              {/* Video URL Section */}
-              <div className="mb-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">Video</h3>
-                {selectedTechnique.videoUrl ? (
-                  <div className="aspect-w-16 aspect-h-9">
-                    <iframe
-                      src={selectedTechnique.videoUrl}
-                      title={selectedTechnique.name}
-                      className="w-full h-64 rounded-lg"
-                      allowFullScreen
-                    />
-                  </div>
-                ) : (
-                  <div className="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-                    <svg className="w-8 h-8 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                    </svg>
-                    <p className="text-gray-500">No video available for this technique</p>
-                    <p className="text-xs text-gray-400 mt-1">Video links can be added by technique contributors</p>
-                  </div>
-                )}
-              </div>
-
-              {/* Step-by-Step Instructions */}
-              {selectedTechnique.steps && selectedTechnique.steps.length > 0 && (
-                <div className="mb-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Step-by-Step Instructions</h3>
-                  <div className="space-y-4">
-                    {selectedTechnique.steps.map((step, index) => (
-                      <div key={step.id || index} className="bg-gray-50 rounded-lg p-4">
-                        <div className="flex items-start">
-                          <div className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-semibold text-sm">
-                            {step.stepNumber || index + 1}
-                          </div>
-                          <div className="ml-4 flex-1">
-                            <p className="text-gray-900 font-medium mb-2">{step.instruction || step.description}</p>
-                            
-                            {step.keyPoints && step.keyPoints.length > 0 && (
-                              <div className="mb-2">
-                                <h4 className="text-sm font-medium text-green-700 mb-1">Key Points:</h4>
-                                <ul className="text-sm text-green-600 list-disc list-inside space-y-1">
-                                  {step.keyPoints.map((point, idx) => (
-                                    <li key={idx}>{point}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                            
-                            {step.commonMistakes && step.commonMistakes.length > 0 && (
-                              <div>
-                                <h4 className="text-sm font-medium text-red-700 mb-1">Common Mistakes:</h4>
-                                <ul className="text-sm text-red-600 list-disc list-inside space-y-1">
-                                  {step.commonMistakes.map((mistake, idx) => (
-                                    <li key={idx}>{mistake}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              
-              {/* Tags */}
-              {selectedTechnique.tags && selectedTechnique.tags.length > 0 && (
-                <div className="mb-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Tags</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedTechnique.tags.map((tag, index) => (
-                      <span key={index} className="px-3 py-1 bg-gray-200 text-gray-700 text-sm rounded-full">
-                        {tag.name || tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              
-              {/* Action Buttons */}
-              <div className="flex justify-between items-center pt-4 border-t">
-                <div className="flex space-x-2">
-                  <button
-                    onClick={() => toggleFavorite(selectedTechnique.id)}
-                    className={`px-4 py-2 rounded-md transition duration-200 ${
-                      favorites.includes(selectedTechnique.id)
-                        ? 'bg-red-100 text-red-700 hover:bg-red-200'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                  >
-                    {favorites.includes(selectedTechnique.id) ? 'Remove from Favorites' : 'Add to Favorites'}
-                  </button>
-                </div>
-                <button 
-                  onClick={() => setShowTechniqueModal(false)}
-                  className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition duration-200"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Add Technique Modal */}
         {showAddTechniqueForm && (
@@ -892,9 +906,29 @@ export default function Home() {
                     type="url"
                     value={newTechnique.videoUrl}
                     onChange={(e) => setNewTechnique({...newTechnique, videoUrl: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                      newTechnique.videoUrl && !isValidVideoUrl(newTechnique.videoUrl)
+                        ? 'border-red-300 bg-red-50' 
+                        : 'border-gray-300'
+                    }`}
                     placeholder="https://youtube.com/watch?v=... or https://vimeo.com/..."
                   />
+                  {newTechnique.videoUrl && !isValidVideoUrl(newTechnique.videoUrl) && (
+                    <p className="mt-1 text-sm text-red-600">
+                      Please enter a valid YouTube or Vimeo URL
+                    </p>
+                  )}
+                  {newTechnique.videoUrl && isValidVideoUrl(newTechnique.videoUrl) && (
+                    <div className="mt-2 text-sm text-green-600 flex items-center">
+                      <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      Valid video URL - thumbnail will be auto-generated
+                    </div>
+                  )}
+                  <div className="mt-1 text-xs text-gray-500">
+                    Supported platforms: YouTube, Vimeo. Videos will be embedded directly in the technique view.
+                  </div>
                 </div>
 
                 <div>
@@ -932,9 +966,14 @@ export default function Home() {
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition duration-200"
+                    disabled={isSubmitting}
+                    className={`px-4 py-2 text-white rounded-md transition duration-200 ${
+                      isSubmitting 
+                        ? 'bg-gray-400 cursor-not-allowed' 
+                        : 'bg-blue-600 hover:bg-blue-700'
+                    }`}
                   >
-                    Add Technique
+                    {isSubmitting ? 'Adding Technique...' : 'Add Technique'}
                   </button>
                 </div>
               </form>
@@ -1081,33 +1120,52 @@ export default function Home() {
             {favoriteTechniques.map((technique) => (
               <div 
                 key={technique.id} 
-                className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 cursor-pointer"
+                className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 cursor-pointer overflow-hidden"
                 onClick={() => openTechniqueModal(technique)}
               >
+                {/* Thumbnail */}
+                <div className="relative h-48 bg-gray-200">
+                  <img 
+                    src={getTechniqueThumbnail(technique)}
+                    alt={technique.name}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIwIiBoZWlnaHQ9IjE4MCIgdmlld0JveD0iMCAwIDMyMCAxODAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiampHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzFlNDBhZjtzdG9wLW9wYWNpdHk6MSIgLz48c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMzNzMwYTM7c3RvcC1vcGFjaXR5OjEiIC8+PC9saW5lYXJHcmFkaWVudD48cGF0dGVybiBpZD0idGF0YW1pIiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIiB3aWR0aD0iMjAiIGhlaWdodD0iMjAiPjxyZWN0IHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgZmlsbD0iI2YzZjRmNiIvPjxyZWN0IHdpZHRoPSIxOSIgaGVpZ2h0PSIxOSIgZmlsbD0iI2U1ZTdlYiIgeD0iMC41IiB5PSIwLjUiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMTgwIiBmaWxsPSJ1cmwoI3RhdGFtaSkiLz48cmVjdCB3aWR0aD0iMzIwIiBoZWlnaHQ9IjE4MCIgZmlsbD0idXJsKCNiampHcmFkaWVudCkiIG9wYWNpdHk9IjAuOSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE2MCwgOTApIj48cmVjdCB4PSItMzAiIHk9Ii00MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjgwIiByeD0iOCIgZmlsbD0id2hpdGUiIG9wYWNpdHk9IjAuOSIvPjxyZWN0IHg9Ii0zNSIgeT0iMTAiIHdpZHRoPSI3MCIgaGVpZ2h0PSI4IiByeD0iNCIgZmlsbD0iI2ZiYmYyNCIvPjxyZWN0IHg9Ii0zNSIgeT0iMTgiIHdpZHRoPSI3MCIgaGVpZ2h0PSI0IiByeD0iMiIgZmlsbD0iI2Y1OWUwYiIvPjxwYXRoIGQ9Ik0tMjAsLTQwIEwtMTUsLTQ1IEwxNSwtNDUgTDIwLC00MCBMMTUsLTM1IEwtMTUsLTM1IFoiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjgiLz48L2c+PHRleHQgeD0iMTYwIiB5PSIxNTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTYiIGZvbnQtd2VpZ2h0PSJib2xkIiBvcGFjaXR5PSIwLjkiPkJKSiBURUNITklRVUU8L3RleHQ+PGNpcmNsZSBjeD0iMjgwIiBjeT0iNDAiIHI9IjMwIiBmaWxsPSJ3aGl0ZSIgb3BhY2l0eT0iMC4xIi8+PGNpcmNsZSBjeD0iNDAiIGN5PSIxNDAiIHI9IjI1IiBmaWxsPSJ3aGl0ZSIgb3BhY2l0eT0iMC4xIi8+PC9zdmc+';
+                    }}
+                  />
+                  {technique.videoUrl && (
+                    <div className="absolute top-2 left-2 bg-black bg-opacity-70 text-white px-2 py-1 rounded text-xs flex items-center">
+                      <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z"/>
+                      </svg>
+                      Video
+                    </div>
+                  )}
+                  <div className="absolute top-2 right-2 flex space-x-1">
+                    {technique.videoUrl && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          window.open(technique.videoUrl, '_blank');
+                        }}
+                        className="p-1 bg-white bg-opacity-90 rounded-full text-blue-500 hover:text-blue-600 hover:bg-white transition-colors duration-200"
+                        title="Watch video"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                      </button>
+                    )}
+                    <div className="p-1 bg-white bg-opacity-90 rounded-full text-red-500">
+                      <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                      </svg>
+                    </div>
+                  </div>
+                </div>
                 <div className="p-6">
                   <div className="flex justify-between items-start mb-3">
                     <h3 className="text-lg font-semibold text-gray-900 flex-1">{technique.name}</h3>
-                    <div className="flex items-center space-x-1">
-                      {technique.videoUrl && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            window.open(technique.videoUrl, '_blank');
-                          }}
-                          className="p-1 rounded-full text-blue-500 hover:text-blue-600 hover:bg-blue-50 transition-colors duration-200"
-                          title="Watch video"
-                        >
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                          </svg>
-                        </button>
-                      )}
-                      <div className="text-red-500">
-                        <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                        </svg>
-                      </div>
-                    </div>
                   </div>
                   
                   {technique.description && (
@@ -1382,12 +1440,235 @@ export default function Home() {
           </div>
         </div>
 
+        {/* Global Message Display */}
+        {message && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div className={`rounded-md p-4 ${
+              message.includes('successful') || message.includes('added') 
+                ? 'bg-green-50 text-green-700 border border-green-200' 
+                : 'bg-red-50 text-red-700 border border-red-200'
+            }`}>
+              <div className="flex">
+                <div className="flex-shrink-0">
+                  {message.includes('successful') || message.includes('added') ? (
+                    <svg className="h-5 w-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  ) : (
+                    <svg className="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  )}
+                </div>
+                <div className="ml-3">
+                  <p className="text-sm font-medium">{message}</p>
+                </div>
+                <div className="ml-auto pl-3">
+                  <div className="-mx-1.5 -my-1.5">
+                    <button
+                      onClick={() => setMessage('')}
+                      className={`inline-flex rounded-md p-1.5 ${
+                        message.includes('successful') || message.includes('added')
+                          ? 'text-green-500 hover:bg-green-100 focus:ring-green-600'
+                          : 'text-red-500 hover:bg-red-100 focus:ring-red-600'
+                      } focus:outline-none focus:ring-2 focus:ring-offset-2`}
+                    >
+                      <span className="sr-only">Dismiss</span>
+                      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
           <div className="px-4 py-6 sm:px-0">
             {renderCurrentPage()}
           </div>
         </main>
         <ProfileModal />
+        
+        {/* Technique Detail Modal - Available on all pages */}
+        {showTechniqueModal && selectedTechnique && (
+          <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+            <div className="relative top-10 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-2/3 xl:w-1/2 shadow-lg rounded-md bg-white max-h-screen overflow-y-auto">
+              <div className="flex justify-between items-start mb-4">
+                <div className="flex-1">
+                  <h2 className="text-2xl font-semibold text-gray-900 mb-2">{selectedTechnique.name}</h2>
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                      selectedTechnique.difficulty === 'FUNDAMENTAL' ? 'bg-gray-100 text-gray-700' :
+                      selectedTechnique.difficulty === 'BEGINNER' ? 'bg-green-100 text-green-700' :
+                      selectedTechnique.difficulty === 'INTERMEDIATE' ? 'bg-yellow-100 text-yellow-700' :
+                      selectedTechnique.difficulty === 'ADVANCED' ? 'bg-orange-100 text-orange-700' :
+                      'bg-red-100 text-red-700'
+                    }`}>
+                      {selectedTechnique.difficulty}
+                    </span>
+                    <span className="px-3 py-1 bg-blue-100 text-blue-700 text-sm rounded-full">
+                      {selectedTechnique.position?.replace('_', ' ')}
+                    </span>
+                    <span className={`px-3 py-1 text-sm rounded-full ${getTrainingTypeColor(selectedTechnique.trainingType)}`}>
+                      {getTrainingTypeLabel(selectedTechnique.trainingType)}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <button
+                    onClick={() => toggleFavorite(selectedTechnique.id)}
+                    className={`p-2 rounded-full transition-colors duration-200 ${
+                      favorites.includes(selectedTechnique.id)
+                        ? 'text-red-500 hover:text-red-600 bg-red-50'
+                        : 'text-gray-300 hover:text-red-500 hover:bg-red-50'
+                    }`}
+                  >
+                    <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                  </button>
+                  <button 
+                    onClick={() => setShowTechniqueModal(false)}
+                    className="text-gray-400 hover:text-gray-600 p-2"
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              
+              {/* Description */}
+              {selectedTechnique.description && (
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Description</h3>
+                  <p className="text-gray-700 leading-relaxed">{selectedTechnique.description}</p>
+                </div>
+              )}
+
+              {/* Video URL Section */}
+              <div className="mb-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">Video</h3>
+                {selectedTechnique.videoUrl ? (
+                  <div className="space-y-4">
+                    <div className="aspect-w-16 aspect-h-9 bg-black rounded-lg overflow-hidden">
+                      <iframe
+                        src={getVideoEmbedUrl(selectedTechnique.videoUrl)}
+                        title={selectedTechnique.name}
+                        className="w-full h-64 rounded-lg"
+                        allowFullScreen
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-sm text-gray-500">
+                      <span>Video demonstration</span>
+                      <button
+                        onClick={() => window.open(selectedTechnique.videoUrl, '_blank')}
+                        className="flex items-center space-x-1 text-blue-600 hover:text-blue-700 hover:underline"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                        <span>Watch on original platform</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                    <svg className="w-8 h-8 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <p className="text-gray-500">No video available for this technique</p>
+                    <p className="text-xs text-gray-400 mt-1">Video links can be added by technique contributors</p>
+                    <p className="text-xs text-gray-400 mt-1">Supported: YouTube, Vimeo</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Step-by-Step Instructions */}
+              {selectedTechnique.steps && selectedTechnique.steps.length > 0 && (
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Step-by-Step Instructions</h3>
+                  <div className="space-y-4">
+                    {selectedTechnique.steps.map((step, index) => (
+                      <div key={step.id || index} className="bg-gray-50 rounded-lg p-4">
+                        <div className="flex items-start">
+                          <div className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-semibold text-sm">
+                            {step.stepNumber || index + 1}
+                          </div>
+                          <div className="ml-4 flex-1">
+                            <p className="text-gray-900 font-medium mb-2">{step.instruction || step.description}</p>
+                            
+                            {step.keyPoints && step.keyPoints.length > 0 && (
+                              <div className="mb-2">
+                                <h4 className="text-sm font-medium text-green-700 mb-1">Key Points:</h4>
+                                <ul className="text-sm text-green-600 list-disc list-inside space-y-1">
+                                  {step.keyPoints.map((point, idx) => (
+                                    <li key={idx}>{point}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            
+                            {step.commonMistakes && step.commonMistakes.length > 0 && (
+                              <div>
+                                <h4 className="text-sm font-medium text-red-700 mb-1">Common Mistakes:</h4>
+                                <ul className="text-sm text-red-600 list-disc list-inside space-y-1">
+                                  {step.commonMistakes.map((mistake, idx) => (
+                                    <li key={idx}>{mistake}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              {/* Tags */}
+              {selectedTechnique.tags && selectedTechnique.tags.length > 0 && (
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Tags</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedTechnique.tags.map((tag, index) => (
+                      <span key={index} className="px-3 py-1 bg-gray-200 text-gray-700 text-sm rounded-full">
+                        {tag.name || tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              {/* Action Buttons */}
+              <div className="flex justify-between items-center pt-4 border-t">
+                <div className="flex space-x-2">
+                  <button
+                    onClick={() => toggleFavorite(selectedTechnique.id)}
+                    className={`px-4 py-2 rounded-md transition duration-200 ${
+                      favorites.includes(selectedTechnique.id)
+                        ? 'bg-red-100 text-red-700 hover:bg-red-200'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    {favorites.includes(selectedTechnique.id) ? 'Remove from Favorites' : 'Add to Favorites'}
+                  </button>
+                </div>
+                <button 
+                  onClick={() => setShowTechniqueModal(false)}
+                  className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition duration-200"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

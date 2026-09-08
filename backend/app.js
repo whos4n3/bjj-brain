@@ -5,6 +5,9 @@ const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 require('dotenv').config({ path: '../.env' });
 
+// Import MongoDB connection and models
+const { connectDB } = require('./models');
+
 // Import routes
 const authRoutes = require('./api/routes/auth');
 const techniqueRoutes = require('./api/routes/techniques');
@@ -19,7 +22,7 @@ const app = express();
 // Security middleware
 app.use(helmet());
 app.use(cors({
-  origin: process.env.FRONTEND_URL || ['http://localhost:3000', 'http://localhost:3001'],
+  origin: true,  // Allow all origins for now (debugging)
   credentials: true
 }));
 
@@ -64,9 +67,15 @@ app.use('*', (req, res) => {
 const PORT = process.env.PORT || 5000;
 
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => {
-    console.log(`🥋 BJJ Brain API running on port ${PORT}`);
-    console.log(`📚 Environment: ${process.env.NODE_ENV || 'development'}`);
+  // Connect to MongoDB before starting the server
+  connectDB().then(() => {
+    app.listen(PORT, () => {
+      console.log(`🥋 BJJ Brain API running on port ${PORT}`);
+      console.log(`📚 Environment: ${process.env.NODE_ENV || 'development'}`);
+    });
+  }).catch((error) => {
+    console.error('Failed to connect to MongoDB:', error);
+    process.exit(1);
   });
 }
 

@@ -1,10 +1,9 @@
 const express = require('express');
 const { body, query, validationResult } = require('express-validator');
-const { PrismaClient } = require('@prisma/client');
+const { Technique, User, Tag, Favorite, Transition } = require('../../models');
 const { auth, requireRole, optionalAuth } = require('../middleware/auth');
 
 const router = express.Router();
-const prisma = new PrismaClient();
 
 // Validation rules
 const createTechniqueValidation = [
@@ -53,95 +52,61 @@ router.get('/', optionalAuth, [
     const limit = parseInt(req.query.limit) || 20;
     const offset = (page - 1) * limit;
 
-    // Build where clause
-    const where = {
+    // Build MongoDB query
+    const match = {
       status: 'APPROVED' // Only show approved techniques
     };
 
     if (req.query.difficulty) {
-      where.difficulty = req.query.difficulty;
+      match.difficulty = req.query.difficulty;
     }
 
     if (req.query.position) {
-      where.position = req.query.position;
+      match.position = req.query.position;
     }
 
     if (req.query.trainingType) {
-      where.trainingType = req.query.trainingType;
+      match.trainingType = req.query.trainingType;
     }
 
     if (req.query.bodyType) {
-      where.bodyTypes = {
-        has: req.query.bodyType
-      };
+      match.bodyTypes = { $in: [req.query.bodyType] };
     }
 
     if (req.query.search) {
-      where.OR = [
-        { name: { contains: req.query.search, mode: 'insensitive' } },
-        { description: { contains: req.query.search, mode: 'insensitive' } }
-      ];
+      match.$text = { $search: req.query.search };
     }
 
-    // Build orderBy
+    // Build sort
     const sortBy = req.query.sortBy || 'name';
-    const sortOrder = req.query.sortOrder || 'asc';
-    const orderBy = { [sortBy]: sortOrder };
+    const sortOrder = req.query.sortOrder === 'desc' ? -1 : 1;
+    const sort = { [sortBy]: sortOrder };
 
-    // Get techniques
+    // Get techniques with pagination
     const [techniques, totalCount] = await Promise.all([
-      prisma.technique.findMany({
-        where,
-        orderBy,
-        skip: offset,
-        take: limit,
-        include: {
-          submittedBy: {
-            select: {
-              id: true,
-              username: true,
-              skillLevel: true
-            }
-          },
-          steps: {
-            orderBy: { stepNumber: 'asc' }
-          },
-          tags: {
-            include: {
-              tag: true
-            }
-          },
-          _count: {
-            select: {
-              favorites: true,
-              transitionsFrom: true,
-              transitionsTo: true
-            }
-          },
-          // Include user's favorite status if authenticated
-          ...(req.user && {
-            favorites: {
-              where: { userId: req.user.id },
-              select: { id: true }
-            }
-          })
-        }
-      }),
-      prisma.technique.count({ where })
+      Technique.find(match)
+        .populate('submittedById', 'username skillLevel')
+        .populate('tags')
+        .sort(sort)
+        .skip(offset)
+        .limit(limit)
+        .lean(),
+      Technique.countDocuments(match)
     ]);
 
-    // Format response
-    const formattedTechniques = techniques.map(technique => ({
-      ...technique,
-      isFavorited: req.user ? technique.favorites?.length > 0 : false,
-      favorites: undefined, // Remove favorites array from response
-      tags: technique.tags.map(tt => tt.tag)
-    }));
-
-    // Calculate personalized recommendations if user is authenticated
+    // Add user-specific data if authenticated
     if (req.user) {
-      // Add recommendation scores based on user profile
-      formattedTechniques.forEach(technique => {
+      const userFavorites = await Favorite.find({
+        userId: req.user.id,
+        techniqueId: { $in: techniques.map(t => t._id) }
+      }).select('techniqueId').lean();
+      
+      const favoriteIds = new Set(userFavorites.map(f => f.techniqueId.toString()));
+      
+      techniques.forEach(technique => {
+        technique.isFavorited = favoriteIds.has(technique._id.toString());
+        
+        // Calculate recommendation score
         let recommendationScore = 0;
         
         // Body type match
@@ -170,7 +135,11 @@ router.get('/', optionalAuth, [
     const totalPages = Math.ceil(totalCount / limit);
 
     res.json({
-      techniques: formattedTechniques,
+      techniques: techniques.map(t => ({
+        ...t,
+        id: t._id,
+        submittedBy: t.submittedById
+      })),
       pagination: {
         currentPage: page,
         totalPages,
@@ -198,63 +167,10 @@ router.get('/:id', optionalAuth, async (req, res) => {
   try {
     const { id } = req.params;
 
-    const technique = await prisma.technique.findUnique({
-      where: { id },
-      include: {
-        submittedBy: {
-          select: {
-            id: true,
-            username: true,
-            skillLevel: true,
-            beltRank: true
-          }
-        },
-        steps: {
-          orderBy: { stepNumber: 'asc' }
-        },
-        tags: {
-          include: {
-            tag: true
-          }
-        },
-        transitionsFrom: {
-          include: {
-            toTechnique: {
-              select: {
-                id: true,
-                name: true,
-                difficulty: true,
-                position: true
-              }
-            }
-          }
-        },
-        transitionsTo: {
-          include: {
-            fromTechnique: {
-              select: {
-                id: true,
-                name: true,
-                difficulty: true,
-                position: true
-              }
-            }
-          }
-        },
-        _count: {
-          select: {
-            favorites: true
-          }
-        },
-        // Include user's favorite status if authenticated
-        ...(req.user && {
-          favorites: {
-            where: { userId: req.user.id },
-            select: { id: true }
-          }
-        })
-      }
-    });
+    const technique = await Technique.findById(id)
+      .populate('submittedById', 'username skillLevel beltRank')
+      .populate('tags')
+      .lean();
 
     if (!technique) {
       return res.status(404).json({ error: 'Technique not found' });
@@ -262,28 +178,41 @@ router.get('/:id', optionalAuth, async (req, res) => {
 
     // Check if user can view this technique
     if (technique.status !== 'APPROVED' && 
-        (!req.user || (req.user.id !== technique.submittedById && !['MODERATOR', 'ADMIN'].includes(req.user.role)))) {
+        (!req.user || (req.user.id !== technique.submittedById._id.toString() && !['MODERATOR', 'ADMIN'].includes(req.user.role)))) {
       return res.status(404).json({ error: 'Technique not found' });
     }
 
     // Increment view count
-    await prisma.technique.update({
-      where: { id },
-      data: { viewCount: { increment: 1 } }
-    });
+    await Technique.findByIdAndUpdate(id, { $inc: { viewCount: 1 } });
 
-    // Format response
+    // Get transitions
+    const [transitionsFrom, transitionsTo] = await Promise.all([
+      Transition.find({ fromTechniqueId: id }).populate('toTechniqueId', 'name difficulty position').lean(),
+      Transition.find({ toTechniqueId: id }).populate('fromTechniqueId', 'name difficulty position').lean()
+    ]);
+
+    // Check if favorited by user
+    let isFavorited = false;
+    if (req.user) {
+      const favorite = await Favorite.findOne({ userId: req.user.id, techniqueId: id });
+      isFavorited = !!favorite;
+    }
+
     const formattedTechnique = {
       ...technique,
-      isFavorited: req.user ? technique.favorites?.length > 0 : false,
-      favorites: undefined,
-      tags: technique.tags.map(tt => tt.tag),
+      id: technique._id,
+      isFavorited,
+      submittedBy: technique.submittedById,
       transitions: {
-        from: technique.transitionsFrom,
-        to: technique.transitionsTo
-      },
-      transitionsFrom: undefined,
-      transitionsTo: undefined
+        from: transitionsFrom.map(t => ({
+          ...t,
+          toTechnique: t.toTechniqueId
+        })),
+        to: transitionsTo.map(t => ({
+          ...t,
+          fromTechnique: t.fromTechniqueId
+        }))
+      }
     };
 
     res.json({ technique: formattedTechnique });
@@ -318,68 +247,50 @@ router.post('/', auth, createTechniqueValidation, async (req, res) => {
       tags = []
     } = req.body;
 
-    // Create technique with steps in a transaction
-    const technique = await prisma.$transaction(async (prisma) => {
-      // Create the technique
-      const newTechnique = await prisma.technique.create({
-        data: {
-          name,
-          description,
-          difficulty,
-          position,
-          trainingType,
-          bodyTypes,
-          videoUrl,
-          thumbnailUrl,
-          submittedById: req.user.id,
-          status: req.user.role === 'ADMIN' ? 'APPROVED' : 'PENDING_REVIEW'
-        }
-      });
+    // Create technique steps with proper structure
+    const formattedSteps = steps.map((step, index) => ({
+      stepNumber: index + 1,
+      description: step.description,
+      keyPoints: step.keyPoints || [],
+      commonMistakes: step.commonMistakes || [],
+      imageUrl: step.imageUrl
+    }));
 
-      // Create technique steps
-      if (steps && steps.length > 0) {
-        await prisma.techniqueStep.createMany({
-          data: steps.map((step, index) => ({
-            techniqueId: newTechnique.id,
-            stepNumber: index + 1,
-            description: step.description,
-            keyPoints: step.keyPoints || [],
-            commonMistakes: step.commonMistakes || [],
-            imageUrl: step.imageUrl
-          }))
-        });
-      }
-
-      // Add tags if provided
-      if (tags && tags.length > 0) {
-        for (const tagName of tags) {
-          // Find or create tag
-          const tag = await prisma.tag.upsert({
-            where: { name: tagName },
-            update: {},
-            create: {
-              name: tagName,
-              category: 'CONCEPT' // Default category
-            }
-          });
-
-          // Link tag to technique
-          await prisma.techniqueTag.create({
-            data: {
-              techniqueId: newTechnique.id,
-              tagId: tag.id
-            }
+    // Handle tags - create if they don't exist
+    const tagIds = [];
+    if (tags && tags.length > 0) {
+      for (const tagName of tags) {
+        let tag = await Tag.findOne({ name: tagName.toLowerCase() });
+        if (!tag) {
+          tag = await Tag.create({
+            name: tagName.toLowerCase(),
+            category: 'CONCEPT'
           });
         }
+        tagIds.push(tag._id);
       }
+    }
 
-      return newTechnique;
+    // Create the technique
+    const technique = await Technique.create({
+      name,
+      description,
+      difficulty,
+      position,
+      trainingType,
+      bodyTypes,
+      videoUrl,
+      thumbnailUrl,
+      submittedById: req.user.id,
+      status: req.user.role === 'ADMIN' ? 'APPROVED' : 'PENDING_REVIEW',
+      steps: formattedSteps,
+      tags: tagIds
     });
 
     res.status(201).json({
       message: 'Technique created successfully',
       technique: {
-        ...technique,
+        ...technique.toJSON(),
         status: technique.status === 'PENDING_REVIEW' ? 
           'Your technique has been submitted for review' : 
           'Technique approved and published'
@@ -398,51 +309,35 @@ router.post('/:id/favorite', auth, async (req, res) => {
     const { id } = req.params;
 
     // Check if technique exists
-    const technique = await prisma.technique.findUnique({
-      where: { id, status: 'APPROVED' }
-    });
+    const technique = await Technique.findOne({ _id: id, status: 'APPROVED' });
 
     if (!technique) {
       return res.status(404).json({ error: 'Technique not found' });
     }
 
     // Check if already favorited
-    const existingFavorite = await prisma.userTechniqueFavorite.findUnique({
-      where: {
-        userId_techniqueId: {
-          userId: req.user.id,
-          techniqueId: id
-        }
-      }
+    const existingFavorite = await Favorite.findOne({
+      userId: req.user.id,
+      techniqueId: id
     });
 
     let isFavorited;
     if (existingFavorite) {
       // Remove favorite
-      await prisma.$transaction([
-        prisma.userTechniqueFavorite.delete({
-          where: { id: existingFavorite.id }
-        }),
-        prisma.technique.update({
-          where: { id },
-          data: { favoriteCount: { decrement: 1 } }
-        })
+      await Promise.all([
+        Favorite.findByIdAndDelete(existingFavorite._id),
+        Technique.findByIdAndUpdate(id, { $inc: { favoriteCount: -1 } })
       ]);
       isFavorited = false;
     } else {
       // Add favorite
-      await prisma.$transaction([
-        prisma.userTechniqueFavorite.create({
-          data: {
-            userId: req.user.id,
-            techniqueId: id,
-            notes: req.body.notes
-          }
+      await Promise.all([
+        Favorite.create({
+          userId: req.user.id,
+          techniqueId: id,
+          notes: req.body.notes
         }),
-        prisma.technique.update({
-          where: { id },
-          data: { favoriteCount: { increment: 1 } }
-        })
+        Technique.findByIdAndUpdate(id, { $inc: { favoriteCount: 1 } })
       ]);
       isFavorited = true;
     }
@@ -466,43 +361,30 @@ router.get('/favorites/me', auth, async (req, res) => {
     const offset = (page - 1) * limit;
 
     const [favorites, totalCount] = await Promise.all([
-      prisma.userTechniqueFavorite.findMany({
-        where: { userId: req.user.id },
-        orderBy: { createdAt: 'desc' },
-        skip: offset,
-        take: limit,
-        include: {
-          technique: {
-            include: {
-              submittedBy: {
-                select: {
-                  id: true,
-                  username: true,
-                  skillLevel: true
-                }
-              },
-              tags: {
-                include: {
-                  tag: true
-                }
-              }
-            }
-          }
-        }
-      }),
-      prisma.userTechniqueFavorite.count({
-        where: { userId: req.user.id }
-      })
+      Favorite.find({ userId: req.user.id })
+        .populate({
+          path: 'techniqueId',
+          populate: [
+            { path: 'submittedById', select: 'username skillLevel' },
+            { path: 'tags' }
+          ]
+        })
+        .sort({ createdAt: -1 })
+        .skip(offset)
+        .limit(limit)
+        .lean(),
+      Favorite.countDocuments({ userId: req.user.id })
     ]);
 
     const formattedFavorites = favorites.map(fav => ({
-      id: fav.id,
+      id: fav._id,
       notes: fav.notes,
       favoritedAt: fav.createdAt,
       technique: {
-        ...fav.technique,
-        tags: fav.technique.tags.map(tt => tt.tag),
-        isFavorited: true
+        ...fav.techniqueId,
+        id: fav.techniqueId._id,
+        isFavorited: true,
+        submittedBy: fav.techniqueId.submittedById
       }
     }));
 

@@ -2,11 +2,10 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
-const { PrismaClient } = require('@prisma/client');
+const { User, Technique, Favorite } = require('../../models');
 const { auth } = require('../middleware/auth');
 
 const router = express.Router();
-const prisma = new PrismaClient();
 
 // Validation rules
 const registerValidation = [
@@ -58,13 +57,11 @@ router.post('/register', registerValidation, async (req, res) => {
     } = req.body;
 
     // Check if user already exists
-    const existingUser = await prisma.user.findFirst({
-      where: {
-        OR: [
-          { email },
-          { username }
-        ]
-      }
+    const existingUser = await User.findOne({
+      $or: [
+        { email },
+        { username }
+      ]
     });
 
     if (existingUser) {
@@ -78,35 +75,18 @@ router.post('/register', registerValidation, async (req, res) => {
     const passwordHash = await bcrypt.hash(password, saltRounds);
 
     // Create user
-    const user = await prisma.user.create({
-      data: {
-        email,
-        username,
-        passwordHash,
-        firstName,
-        lastName,
-        skillLevel,
-        bodyType,
-        trainingFocus,
-        beltRank,
-        yearsTraining: yearsTraining ? parseInt(yearsTraining) : null,
-        gymName
-      },
-      select: {
-        id: true,
-        email: true,
-        username: true,
-        firstName: true,
-        lastName: true,
-        skillLevel: true,
-        bodyType: true,
-        trainingFocus: true,
-        beltRank: true,
-        yearsTraining: true,
-        gymName: true,
-        role: true,
-        createdAt: true
-      }
+    const user = await User.create({
+      email,
+      username,
+      passwordHash,
+      firstName,
+      lastName,
+      skillLevel,
+      bodyType,
+      trainingFocus,
+      beltRank,
+      yearsTraining: yearsTraining ? parseInt(yearsTraining) : null,
+      gymName
     });
 
     // Generate JWT token
@@ -137,10 +117,8 @@ router.post('/login', loginValidation, async (req, res) => {
 
     const { email, password } = req.body;
 
-    // Find user
-    const user = await prisma.user.findUnique({
-      where: { email }
-    });
+    // Find user (including password hash for authentication)
+    const user = await User.findOne({ email }).select('+passwordHash');
 
     if (!user) {
       return res.status(401).json({ error: 'Invalid credentials' });
@@ -158,11 +136,12 @@ router.post('/login', loginValidation, async (req, res) => {
     const token = generateToken(user.id);
 
     // Return user data (without password hash)
-    const { passwordHash, ...userWithoutPassword } = user;
+    const userResponse = user.toJSON();
+    delete userResponse.passwordHash;
 
     res.json({
       message: 'Login successful',
-      user: userWithoutPassword,
+      user: userResponse,
       token
     });
 
@@ -175,38 +154,27 @@ router.post('/login', loginValidation, async (req, res) => {
 // Get current user profile
 router.get('/me', auth, async (req, res) => {
   try {
-    const user = await prisma.user.findUnique({
-      where: { id: req.user.id },
-      select: {
-        id: true,
-        email: true,
-        username: true,
-        firstName: true,
-        lastName: true,
-        skillLevel: true,
-        bodyType: true,
-        trainingFocus: true,
-        beltRank: true,
-        yearsTraining: true,
-        gymName: true,
-        role: true,
-        isVerified: true,
-        createdAt: true,
-        updatedAt: true,
-        lastLoginAt: true,
-        _count: {
-          submittedTechniques: true,
-          userTechniqueFavorites: true,
-          userGamePlans: true
-        }
+    const user = await User.findById(req.user.id);
+    
+    // Get additional counts
+    const [techniqueCount, favoriteCount] = await Promise.all([
+      Technique.countDocuments({ submittedById: req.user.id }),
+      Favorite.countDocuments({ userId: req.user.id })
+    ]);
+    
+    const userWithCounts = {
+      ...user.toJSON(),
+      _count: {
+        submittedTechniques: techniqueCount,
+        userTechniqueFavorites: favoriteCount
       }
-    });
+    };
 
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    res.json({ user });
+    res.json({ user: userWithCounts });
 
   } catch (error) {
     console.error('Get profile error:', error);
@@ -247,25 +215,11 @@ router.put('/profile', auth, [
       }
     });
 
-    const updatedUser = await prisma.user.update({
-      where: { id: req.user.id },
-      data: updateData,
-      select: {
-        id: true,
-        email: true,
-        username: true,
-        firstName: true,
-        lastName: true,
-        skillLevel: true,
-        bodyType: true,
-        trainingFocus: true,
-        beltRank: true,
-        yearsTraining: true,
-        gymName: true,
-        role: true,
-        updatedAt: true
-      }
-    });
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user.id,
+      updateData,
+      { new: true, runValidators: true }
+    );
 
     res.json({
       message: 'Profile updated successfully',
@@ -295,9 +249,7 @@ router.put('/change-password', auth, [
     const { currentPassword, newPassword } = req.body;
 
     // Get user with password hash
-    const user = await prisma.user.findUnique({
-      where: { id: req.user.id }
-    });
+    const user = await User.findById(req.user.id).select('+passwordHash');
 
     // Verify current password
     const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.passwordHash);
@@ -310,10 +262,7 @@ router.put('/change-password', auth, [
     const newPasswordHash = await bcrypt.hash(newPassword, saltRounds);
 
     // Update password
-    await prisma.user.update({
-      where: { id: req.user.id },
-      data: { passwordHash: newPasswordHash }
-    });
+    await User.findByIdAndUpdate(req.user.id, { passwordHash: newPasswordHash });
 
     res.json({ message: 'Password changed successfully' });
 
@@ -334,16 +283,9 @@ router.post('/verify-token', async (req, res) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      select: {
-        id: true,
-        email: true,
-        username: true,
-        role: true,
-        isVerified: true
-      }
-    });
+    const user = await User.findById(decoded.userId).select(
+      'email username role isVerified'
+    );
 
     if (!user) {
       return res.status(401).json({ error: 'User not found' });

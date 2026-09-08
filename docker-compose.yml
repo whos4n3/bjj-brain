@@ -1,22 +1,20 @@
-version: '3.8'
 
 services:
-  # Database Service
-  postgres:
-    image: postgres:15-alpine
+  # Database Service - MongoDB
+  mongodb:
+    image: mongo:7
     restart: unless-stopped
     environment:
-      POSTGRES_DB: bjj_brain
-      POSTGRES_USER: bjj_user
-      POSTGRES_PASSWORD: bjj_password
-      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+      MONGO_INITDB_ROOT_USERNAME: bjj_user
+      MONGO_INITDB_ROOT_PASSWORD: bjj_password
+      MONGO_INITDB_DATABASE: bjj_brain
     ports:
-      - "5432:5432"
+      - "27017:27017"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./backend/database/init:/docker-entrypoint-initdb.d
+      - mongodb_data:/data/db
+      - ./backend/database/mongo-init:/docker-entrypoint-initdb.d
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U bjj_user -d bjj_brain"]
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -63,12 +61,12 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=8080
-      - DATABASE_URL=postgresql://bjj_user:bjj_password@postgres:5432/bjj_brain
+      - MONGODB_URI=mongodb://bjj_user:bjj_password@mongodb:27017/bjj_brain?authSource=admin
       - JWT_SECRET=your-super-secret-jwt-key-here-change-in-production
       - REDIS_URL=redis://:bjj_redis_password@redis:6379
       - FRONTEND_URL=http://frontend:3000
     depends_on:
-      postgres:
+      mongodb:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -171,7 +169,7 @@ networks:
         - subnet: 172.20.0.0/16
 
 volumes:
-  postgres_data:
+  mongodb_data:
     driver: local
   redis_data:
     driver: local

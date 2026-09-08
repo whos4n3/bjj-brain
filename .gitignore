@@ -70,3 +70,7 @@ tmp/
 
 # Optional eslint cache
 .eslintcache
+
+# Database dumps (contain real user emails and password hashes)
+*.sql
+bjjbraindump_*.sql
