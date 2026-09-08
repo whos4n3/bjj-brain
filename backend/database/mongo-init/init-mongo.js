@@ -1,17 +1,29 @@
 // MongoDB initialization script
-// This script runs when the MongoDB container first starts
+// This script runs once, when the MongoDB container first initialises an
+// empty data volume. Credentials come from the container environment
+// (see docker-compose.yml / .env.example) - never hard-code them here.
 
-// Switch to the bjj_brain database
-db = db.getSiblingDB('bjj_brain');
+const dbName = process.env.MONGO_INITDB_DATABASE || 'bjj_brain';
+const appUser = process.env.MONGO_APP_USERNAME;
+const appPassword = process.env.MONGO_APP_PASSWORD;
 
-// Create the main user for the application
+if (!appUser || !appPassword) {
+  throw new Error(
+    'MONGO_APP_USERNAME and MONGO_APP_PASSWORD must be set in the environment'
+  );
+}
+
+db = db.getSiblingDB(dbName);
+
+// Least-privilege application user: readWrite on the app database only.
+// The root user from MONGO_INITDB_ROOT_* stays reserved for administration.
 db.createUser({
-  user: 'bjj_user',
-  pwd: 'bjj_password',
+  user: appUser,
+  pwd: appPassword,
   roles: [
     {
       role: 'readWrite',
-      db: 'bjj_brain'
+      db: dbName
     }
   ]
 });
@@ -52,6 +64,6 @@ db.transitions.createIndex({ toTechniqueId: 1 });
 db.transitions.createIndex({ probability: -1 });
 
 print('MongoDB initialization completed successfully!');
-print('Database: bjj_brain');
-print('User: bjj_user');
+print('Database: ' + dbName);
+print('Application user: ' + appUser);
 print('Collections and indexes created.');

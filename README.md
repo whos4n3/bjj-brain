@@ -17,8 +17,8 @@ A comprehensive web application for Brazilian Jiu-Jitsu practitioners to explore
 ### Backend
 
 - **Node.js** with Express.js framework
-- **PostgreSQL** database
-- **Prisma** ORM for database management
+- **MongoDB** database
+- **Mongoose** ODM for data modelling
 - **JWT** authentication
 - **bcryptjs** for password hashing
 - **Express middleware**: CORS, Helmet, Morgan, Rate Limiting
@@ -35,7 +35,7 @@ Before running the application, ensure you have:
 
 - **Node.js** (v16 or higher)
 - **npm** or **yarn** package manager
-- **PostgreSQL** database server
+- **MongoDB** (or Docker, which provides it)
 - **Git** for version control
 
 ## Installation & Setup
@@ -61,42 +61,58 @@ cd ../frontend
 npm install
 ```
 
-### 4. Database Configuration
+### 4. Environment Configuration
 
-Create a `.env` file in the backend directory:
+All credentials live in a single gitignored `.env` at the repository root.
+Docker Compose reads it automatically, and the backend loads it via dotenv when
+run outside Docker.
 
-```env
-# Database
-DATABASE_URL="postgresql://username:password@localhost:5432/bjj_brain"
-
-# JWT Secret
-JWT_SECRET="your-super-secret-jwt-key-here"
-
-# Server Configuration
-PORT=8080
-NODE_ENV=development
+```bash
+cp .env.example .env
 ```
+
+Then replace every `CHANGE_ME` with a real value. Generate strong secrets with:
+
+```bash
+openssl rand -hex 32
+```
+
+Nothing starts until these are set — Compose fails fast with a message naming
+the missing variable rather than falling back to a default. Never commit `.env`.
+
+> **Note:** `MONGO_APP_PASSWORD` is interpolated into the MongoDB connection
+> string, so keep it free of characters that need URL-encoding
+> (`@ : / ? # [ ] %`).
 
 ### 5. Database Setup & Migration
 
+The recommended path is Docker, which starts MongoDB and Redis for you:
+
 ```bash
-cd backend
-
-# Generate Prisma client
-npm run db:generate
-
-# Run database migrations
-npm run db:migrate
-
-# Seed the database with initial data
-npm run db:seed
-
-# (Optional) Import additional techniques from mind maps
-node database/import-mindmaps-extended.js
-
-# (Optional) Open Prisma Studio to view database
-npm run db:studio
+./docker-scripts.sh dev      # start the stack
+./docker-scripts.sh seed     # seed with sample data
 ```
+
+To import an existing PostgreSQL dump into MongoDB instead:
+
+```bash
+./docker-scripts.sh migrate                  # uses backend/bjjbraindump_*.sql
+node backend/database/migrate.js /path/to/dump.sql   # or point it anywhere
+```
+
+Database dumps are gitignored: they contain real user emails and password
+hashes and must never be committed.
+
+> **Upgrading an existing volume:** MongoDB only runs `mongo-init/init-mongo.js`
+> when the data volume is empty. If you created your volume before the app user
+> existed, either recreate it (`docker compose down -v`, destroying local data)
+> or create the user in place:
+>
+> ```bash
+> docker compose exec mongodb mongosh -u "$MONGO_ROOT_USERNAME" \
+>   -p "$MONGO_ROOT_PASSWORD" --authenticationDatabase admin --eval \
+>   'db.getSiblingDB("bjj_brain").createUser({user:"bjj_app",pwd:"<MONGO_APP_PASSWORD>",roles:[{role:"readWrite",db:"bjj_brain"}]})'
+> ```
 
 ## Running the Application
 
@@ -139,10 +155,8 @@ npm start
 
 | Command | Description |
 |---------|-------------|
-| `npm run db:generate` | Generate Prisma client |
-| `npm run db:migrate` | Run database migrations |
-| `npm run db:seed` | Seed database with sample data |
-| `npm run db:studio` | Open Prisma Studio (database GUI) |
+| `npm run db:seed` | Seed MongoDB with sample data |
+| `npm run db:migrate` | Import a PostgreSQL dump into MongoDB |
 
 ## API Endpoints
 
@@ -166,7 +180,9 @@ npm start
 
 ## Default Login Credentials
 
-After running the seed command, you can login with:
+The seed script creates an admin account with a well-known development
+password (`admin@bjjbrain.com` / `admin123`). It is intended for local use
+only — change it before exposing an environment to anyone else.
 
 ## Application Features
 
@@ -196,13 +212,12 @@ After running the seed command, you can login with:
 ### Database Issues
 
 ```bash
-# Reset database (WARNING: This will delete all data)
-cd backend
-npx prisma migrate reset
+# Reset database (WARNING: this destroys all local data and the Mongo volume)
+docker compose down -v
+./docker-scripts.sh dev
 
 # Re-seed with fresh data
-npm run db:seed
-node database/import-mindmaps-extended.js
+./docker-scripts.sh seed
 ```
 
 ### Port Conflicts
@@ -231,10 +246,8 @@ localStorage.clear()
 
 ### Database Scripts
 
-- `npm run db:generate` - Generate Prisma client
-- `npm run db:migrate` - Run database migrations
-- `npm run db:seed` - Seed database with sample data
-- `npm run db:studio` - Open Prisma Studio
+- `npm run db:seed` - Seed MongoDB with sample data
+- `npm run db:migrate` - Import a PostgreSQL dump into MongoDB
 
 ## Contributing
 

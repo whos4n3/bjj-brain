@@ -4,7 +4,7 @@
  * MongoDB seed script - creates sample users and techniques
  */
 
-require('dotenv').config({ path: '../../.env' });
+require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
 const bcrypt = require('bcryptjs');
 const { connectDB, User, Technique, Tag } = require('../models');
 

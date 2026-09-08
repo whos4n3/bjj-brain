@@ -10,8 +10,16 @@ const Transition = require('./Transition');
 // MongoDB connection function
 const connectDB = async () => {
   try {
-    const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/bjj_brain';
-    
+    // No silent localhost fallback: connecting to the wrong database is far
+    // harder to debug than failing fast on missing configuration.
+    const mongoURI = process.env.MONGODB_URI;
+
+    if (!mongoURI) {
+      throw new Error(
+        'MONGODB_URI is not set. Copy .env.example to .env and fill it in.'
+      );
+    }
+
     await mongoose.connect(mongoURI, {
       useNewUrlParser: true,
       useUnifiedTopology: true,

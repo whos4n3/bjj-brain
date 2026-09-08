@@ -7,10 +7,17 @@
 
 const fs = require('fs').promises;
 const path = require('path');
-require('dotenv').config({ path: '../../.env' });
+// Resolve the .env relative to this file, not the current working directory,
+// so the script behaves the same however it is invoked.
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
-// Override MongoDB URI for migration to connect directly to Docker container
-process.env.MONGODB_URI = "mongodb://bjj_user:bjj_password@localhost:27017/bjj_brain?authSource=admin";
+if (!process.env.MONGODB_URI) {
+  console.error(
+    'MONGODB_URI is not set. Copy .env.example to .env and fill it in, or run\n' +
+    'this script through ./docker-scripts.sh migrate.'
+  );
+  process.exit(1);
+}
 
 // Import MongoDB models
 const { connectDB, User, Technique, Tag, Favorite, Transition } = require('../models');
@@ -345,7 +352,13 @@ async function migrate() {
     await connectDB();
     
     // Read SQL dump file
-    const sqlPath = path.join(__dirname, '../bjjbraindump_2025-09-05_14_36_27.sql');
+    // The dump is gitignored (it holds real emails and password hashes), so its
+    // location is configurable: argv > env > the conventional backend/ location.
+    const sqlPath = process.argv[2]
+      ? path.resolve(process.argv[2])
+      : process.env.SQL_DUMP_PATH
+        ? path.resolve(process.env.SQL_DUMP_PATH)
+        : path.join(__dirname, '../bjjbraindump_2025-09-05_14_36_27.sql');
     console.log(`📖 Reading SQL dump file: ${sqlPath}`);
     
     const sqlContent = await fs.readFile(sqlPath, 'utf8');

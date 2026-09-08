@@ -1,8 +1,10 @@
 # Production configuration with scaling
-version: '3.8'
+#
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# All credentials come from .env - see .env.example.
 
 services:
-  postgres:
+  mongodb:
     deploy:
       resources:
         limits:
@@ -51,7 +53,6 @@ services:
         window: 120s
     environment:
       - NODE_ENV=production
-      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-here-change-in-production}
     # No direct port exposure in production
 
   frontend:
