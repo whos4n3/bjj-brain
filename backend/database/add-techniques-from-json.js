@@ -8,13 +8,18 @@
 
 const fs = require('fs').promises;
 const path = require('path');
-require('dotenv').config({ path: '../../.env' });
+require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
 
-// Override MongoDB URI for migration to connect directly to Docker container
-process.env.MONGODB_URI = "mongodb://bjj_user:bjj_password@localhost:27017/bjj_brain?authSource=admin";
+if (!process.env.MONGODB_URI) {
+  console.error(
+    'MONGODB_URI is not set. Copy .env.example to .env and fill it in, or run\n' +
+    'this script inside the backend container (docker compose exec backend ...).'
+  );
+  process.exit(1);
+}
 
 // Import MongoDB models
-const { connectDB, Technique } = require('../models');
+const { connectDB, Technique, User } = require('../models');
 const { createId } = require('@paralleldrive/cuid2');
 
 /**
@@ -30,6 +35,24 @@ async function addTechniquesFromJson(techniquesArray, options = {}) {
     if (!global.mongooseConnection) {
       await connectDB();
     }
+
+    // submittedById is a required ref. Falling back to the literal string
+    // 'system' would leave every imported technique pointing at a user that
+    // does not exist, so resolve a real owner: the explicit --user-id if
+    // given, otherwise the admin account.
+    let ownerId = userId;
+    if (!ownerId) {
+      const admin = await User.findOne({ role: 'ADMIN' }).select('_id email');
+      if (admin) {
+        ownerId = admin._id;
+        console.log(`   👤 Attributing techniques to admin (${admin.email})`);
+      } else {
+        throw new Error(
+          'No --user-id given and no ADMIN user found. Seed the database first ' +
+          '(./docker-scripts.sh seed) or pass --user-id=<id>.'
+        );
+      }
+    }
     
     // Transform and validate techniques
     const techniques = techniquesArray.map((tech, index) => {
@@ -37,7 +60,7 @@ async function addTechniquesFromJson(techniquesArray, options = {}) {
       const id = tech._id || tech.id || createId();
       
       // Set default submittedById if not provided
-      const submittedById = tech.submittedById || userId || 'system';
+      const submittedById = tech.submittedById || ownerId;
       
       const technique = {
         _id: id,

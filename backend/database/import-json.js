@@ -6,10 +6,15 @@
 
 const fs = require('fs').promises;
 const path = require('path');
-require('dotenv').config({ path: '../../.env' });
+require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
 
-// Override MongoDB URI for migration to connect directly to Docker container
-process.env.MONGODB_URI = "mongodb://bjj_user:bjj_password@localhost:27017/bjj_brain?authSource=admin";
+if (!process.env.MONGODB_URI) {
+  console.error(
+    'MONGODB_URI is not set. Copy .env.example to .env and fill it in, or run\n' +
+    'this script inside the backend container (docker compose exec backend ...).'
+  );
+  process.exit(1);
+}
 
 // Import MongoDB models
 const { connectDB, User, Technique, Tag, Favorite, Transition } = require('../models');
